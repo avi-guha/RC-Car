@@ -73,7 +73,7 @@ void setup()
 //returns associated servo angle from joystick value
 double ang(int x)
 {
-  return ((180.0 - 2 * MINANG) * x/255.0) + ((180.0 - 2 * MINANG)/2);
+  return -((180.0 - 2 * MINANG) * x/255.0) + ((180.0 - 2 * MINANG)/2);
 }
 
 void loop()
