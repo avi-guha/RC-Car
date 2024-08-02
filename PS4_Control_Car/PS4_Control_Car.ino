@@ -1,4 +1,4 @@
-// Code for controlling a brushless motor 
+// Code for controlling a brushless motor and servo with a ps4 controller
 #include <PS4Controller.h>
 #include <ESP32Servo.h> 
 
