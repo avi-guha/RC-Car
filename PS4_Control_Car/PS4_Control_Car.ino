@@ -1,19 +1,22 @@
+// Code for controlling a brushless motor 
 #include <PS4Controller.h>
-#include <ESP32Servo.h>  // Include the correct library
+#include <ESP32Servo.h> 
 
+//symbolic constants
 #define ESC_PIN 4
 #define SERVO 25
 #define DZONE 15
 #define MINANG 0
 
-Servo esc;  // Create servo object to control a servo
+// defining servo objects for servo and esc
+Servo esc;  
 Servo myservo;
 
- // Variable to store the servo position
-
+// Variable to store the servo position
 unsigned long lastTimeStamp = 0;
 
 
+//uncomment the section below to check if controller is giving readings in serial monitor 
 
 /*void notify()
 {
@@ -52,6 +55,8 @@ unsigned long lastTimeStamp = 0;
   }
 }
 */
+
+//connection and disconnection of serial monitor 
 void onConnect()
 {
   Serial.println("Connected!.");
@@ -68,6 +73,7 @@ double ang(int x)
   return -((180.0 - 2 * MINANG) * x/255.0) + ((180.0 - 2 * MINANG)/2);
 }
 
+//arduino setup function
 void setup() 
 {
   Serial.begin(115200);
@@ -77,7 +83,7 @@ void setup()
   PS4.begin();
   //setting pins for the esc and the servo 
   esc.attach(ESC_PIN,  1000, 2000);
-  esc.write(0);
+  esc.writeMicroseconds(1500); //neutral position for the esc/bldc motor 
   myservo.attach(SERVO);
 
   //The ESP Is ready to take communication from external controller 
@@ -90,10 +96,10 @@ void loop()
   int joystick_yValue = PS4.RStickY();
   joystick_yValue = constrain(joystick_yValue, -125, 125);  //Read upper half of joystick value from center.
   
-  int mmotorSpeed = map(joystick_yValue, -125, 125, 1400, 1600);
+  int mmotorSpeed = map(joystick_yValue, -125, 125, 1400, 1600); //1400 is max reverse, 1600 is max forward - these values can be changed later on for speed, handling etc. 
 
-    
-  esc.write(mmotorSpeed); 
+  //Sends a PWM signal at the frequency of mmotorspeed  
+  esc.writeMicroseconds(mmotorSpeed); 
   Serial.println(mmotorSpeed); 
 
   int joystick_xValue = PS4.LStickX();
