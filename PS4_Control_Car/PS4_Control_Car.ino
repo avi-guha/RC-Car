@@ -1,25 +1,30 @@
-// Code for controlling a brushless motor and servo with a ps4 controller
+// Code for controlling a brushless motor 
 #include <PS4Controller.h>
 #include <ESP32Servo.h> 
 
 //symbolic constants
 #define ESC_PIN 4
 #define SERVO 25
-#define DZONE 15
-#define MINANG 0
+#define DZONE 20
+#define MINANG 30
+#define MAXANG 150
+#define MINFREQ 1400
+#define MAXFREQ 1600
+#define CNTRLMAX 125 
+
+//global variables
+double motorfreq = 1500; 
+double angle = 90; 
+
+unsigned long lastTimeStamp = 0; // Variable to store the servo position
 
 // defining servo objects for servo and esc
 Servo esc;  
 Servo myservo;
 
-// Variable to store the servo position
-unsigned long lastTimeStamp = 0;
-
-
 //uncomment the section below to check if controller is giving readings in serial monitor 
 
-/*void notify()
-{
+/*void notify(){
   char messageString[200];
   sprintf(messageString, "%4d,%4d,%4d,%4d,%3d,%3d,%3d,%3d,%3d,%3d,%3d,%3d,%3d,%3d,%3d,%3d,%3d,%3d,%3d,%3d,%3d,%3d,%3d,%3d",
   PS4.LStickX(),
@@ -57,25 +62,26 @@ unsigned long lastTimeStamp = 0;
 */
 
 //connection and disconnection of serial monitor 
-void onConnect()
-{
+void onConnect(){
   Serial.println("Connected!.");
 }
 
-void onDisConnect()
-{
+void onDisConnect(){
   Serial.println("Disconnected!.");    
 }
 
-//returns associated servo angle from joystick value
-double ang(int x)
-{
-  return -((180.0 - 2 * MINANG) * x/255.0) + ((180.0 - 2 * MINANG)/2);
+double var_map(int var, int min_mapVal, int max_mapVal){
+  double remapped_var;
+  
+  var = constrain(var, -CNTRLMAX, CNTRLMAX);
+  remapped_var = map(var, -CNTRLMAX, CNTRLMAX, min_mapVal, max_mapVal);
+
+  return remapped_var; 
 }
 
+
 //arduino setup function
-void setup() 
-{
+void setup(){
   Serial.begin(115200);
   //PS4.attach(notify);
   PS4.attachOnConnect(onConnect);
@@ -91,22 +97,25 @@ void setup()
   Serial.println("Ready.");
 }
 
-void loop() 
-{
+void loop(){
   int joystick_yValue = PS4.RStickY();
-  joystick_yValue = constrain(joystick_yValue, -125, 125);  //Read upper half of joystick value from center.
-  
-  int mmotorSpeed = map(joystick_yValue, -125, 125, 1400, 1600); //1400 is max reverse, 1600 is max forward - these values can be changed later on for speed, handling etc. 
+  double motorSpeed = var_map(joystick_yValue, MINFREQ, MAXFREQ);
 
-  //Sends a PWM signal at the frequency of mmotorspeed  
-  esc.writeMicroseconds(mmotorSpeed); 
-  Serial.println(mmotorSpeed); 
+  //Sends a PWM signal at the frequency of mmotorspeed, within deadzone restraints 
+    if(joystick_yValue <= -DZONE){
+    esc.writeMicroseconds(motorSpeed);
+  }
+  else if(joystick_yValue >= DZONE){
+    esc.writeMicroseconds(motorSpeed);
+  }
+  else{
+    esc.writeMicroseconds(1500);
+  }
 
   int joystick_xValue = PS4.LStickX();
-  joystick_xValue = constrain(joystick_xValue, -125, 125);
-  double angle = ang(joystick_xValue);
+  double angle = var_map(joystick_xValue, MAXANG, MINANG);
 
-  //moves the servo in accordance with the value generated from the ps4 controller 
+  //moves the servo in accordance with the value generated from the ps4 controller, within deadzone restraints
   if(joystick_xValue <= -DZONE){
     myservo.write(angle);
   }
@@ -117,5 +126,6 @@ void loop()
   {
     myservo.write(90);
   }
+
   delay(3); 
 }
